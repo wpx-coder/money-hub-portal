@@ -127,6 +127,21 @@ async function boot(overrideKey) {
     return;
   }
 
+  // Install mode (?install=1): stay on permanent portal URL in Safari so "Add to Home Screen" never saves a rotated tunnel domain!
+  // When launched from the Home Screen icon (navigator.standalone === true), auto-skip straight into the live hub!
+  const qs = new URLSearchParams(location.search);
+  const isStandalone = window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
+  if (qs.get("install") === "1" && !isStandalone) {
+    document.getElementById("spin").style.display = "none";
+    document.getElementById("statusTxt").innerHTML =
+      "<b>📌 第 1 步：</b>立刻点底部 Safari 分享图标 → <b>「添加到主屏幕」</b><br><br>" +
+      "保存完后再点下方按钮进入（以后从桌面图标打开会自动连最新隧道，<b>永不再 404</b>！）";
+    const rb = document.getElementById("retryBox");
+    rb.innerHTML = `<button onclick="history.replaceState(null,'','./'+location.hash); boot()">🚀 已添加到主屏幕，立即进入</button>`;
+    rb.style.display = "block";
+    return;
+  }
+
   try {
     const res = await fetch("./target.json?t=" + Date.now(), { cache: "no-store" });
     if (!res.ok) throw new Error("HTTP " + res.status);
